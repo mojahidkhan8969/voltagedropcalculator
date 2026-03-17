@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Voltage Drop Calculator – CCTV & ELV Engineers</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--s1:#161b22;--s2:#1c2230;--s3:#21262d;
+  --bdr:#30363d;--bdr2:#3d444d;
+  --acc:#00c896;--accD:#00c89618;--accG:#00c89630;
+  --blue:#58a6ff;--blueD:#58a6ff15;
+  --red:#f85149;--redD:#f8514918;
+  --yellow:#e3b341;--yD:#e3b34118;
+  --green:#3fb950;--greenD:#3fb95018;
+  --text:#e6edf3;--muted:#8b949e;--dim:#6e7681;
+  --r:14px;--rs:9px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--bdr) 1px,transparent 1px),linear-gradient(90deg,var(--bdr) 1px,transparent 1px);background-size:44px 44px;opacity:.13;pointer-events:none;z-index:0}
+
+/* HEADER */
+header{position:relative;z-index:1;background:linear-gradient(160deg,#0d1117 0%,#161b22 50%,#0d1117 100%);border-bottom:1px solid var(--bdr);padding:54px 24px 46px;text-align:center;overflow:hidden}
+header::before{content:'';position:absolute;top:-60px;left:50%;transform:translateX(-50%);width:520px;height:210px;background:radial-gradient(ellipse,#00c89610 0%,transparent 70%);pointer-events:none}
+header::after{content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);width:240px;height:2px;background:linear-gradient(90deg,transparent,var(--acc),transparent)}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--accD);border:1px solid var(--acc);color:var(--acc);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:5px 15px;border-radius:999px;margin-bottom:20px}
+header h1{font-size:clamp(1.9rem,5vw,3rem);font-weight:800;letter-spacing:-.03em;line-height:1.15;background:linear-gradient(135deg,#e6edf3 20%,var(--acc) 80%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:14px}
+header p{color:var(--muted);font-size:1rem;max-width:520px;margin:0 auto;line-height:1.75}
+
+/* MAIN */
+main{flex:1;position:relative;z-index:1}
+.container{max-width:860px;margin:0 auto;padding:44px 20px 60px;display:flex;flex-direction:column;gap:24px}
+
+/* CARD */
+.card{background:var(--s1);border:1px solid var(--bdr);border-radius:var(--r);padding:30px;transition:border-color .25s}
+.card:hover{border-color:var(--bdr2)}
+.ctitle{font-size:.68rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:9px;margin-bottom:24px}
+.ctitle .ic{width:24px;height:24px;border-radius:7px;background:var(--accD);border:1px solid var(--accG);display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+
+/* CABLE TYPE TABS */
+.tab-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:22px;background:var(--bg);border:1px solid var(--bdr);border-radius:var(--rs);padding:5px}
+.tab{flex:1;min-width:100px;padding:10px 14px;border:none;background:transparent;color:var(--muted);font-size:.83rem;font-weight:600;cursor:pointer;border-radius:6px;transition:all .2s;text-align:center;white-space:nowrap}
+.tab:hover{color:var(--text);background:var(--s2)}
+.tab.active{background:var(--s1);border:1px solid var(--bdr2);color:var(--text);box-shadow:0 1px 4px #00000030}
+
+/* CABLE SPEC PANEL */
+.cable-panel{display:none}
+.cable-panel.active{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* CABLE OPTION CARDS */
+.copts{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px;margin-bottom:18px}
+.copt{border:1.5px solid var(--bdr);border-radius:var(--rs);padding:13px 14px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.copt:hover{border-color:var(--bdr2);background:var(--s2)}
+.copt.sel{border-color:var(--acc);background:var(--accD)}
+.copt::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--cc,var(--bdr));transition:background .2s}
+.copt.sel::before{background:var(--acc)}
+.copt-name{font-size:.88rem;font-weight:700;color:var(--text);margin-bottom:4px}
+.copt-spec{font-size:.73rem;color:var(--muted);line-height:1.5}
+.copt-ohm{font-size:.7rem;font-weight:700;color:var(--acc);margin-top:5px;opacity:0;transition:opacity .2s}
+.copt.sel .copt-ohm{opacity:1}
+.copt-check{position:absolute;top:8px;right:8px;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--bdr);background:var(--bg);transition:all .2s;display:flex;align-items:center;justify-content:center;font-size:9px;color:transparent}
+.copt.sel .copt-check{border-color:var(--acc);background:var(--acc);color:#0d1117}
+
+/* CABLE INFO STRIP */
+.cable-info{background:var(--blueD);border:1px solid #58a6ff25;border-radius:var(--rs);padding:12px 16px;font-size:.8rem;color:var(--muted);line-height:1.6;margin-bottom:4px;display:none}
+.cable-info.show{display:block}
+.cable-info b{color:var(--blue)}
+
+/* FORM */
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.fg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+.field{display:flex;flex-direction:column;gap:8px}
+.lbl{font-size:.82rem;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px}
+.req{color:var(--acc);font-size:.7rem}
+select,input[type=number]{background:var(--bg);border:1.5px solid var(--bdr);border-radius:var(--rs);color:var(--text);font-size:1rem;font-weight:500;padding:13px 16px;outline:none;transition:border-color .25s,box-shadow .25s,background .25s;width:100%;-moz-appearance:textfield;appearance:none;-webkit-appearance:none}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appearance:none}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238b949e' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;padding-right:40px;cursor:pointer}
+select option{background:var(--s2);color:var(--text)}
+input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--accD);background:var(--s2)}
+input.err,select.err{border-color:var(--red);box-shadow:0 0 0 3px var(--redD)}
+.hint{font-size:.73rem;color:var(--dim);line-height:1.5}
+.errmsg{font-size:.73rem;color:var(--red);min-height:14px;margin-top:-3px}
+
+/* BUTTONS */
+.btn-row{display:flex;gap:12px;margin-top:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:14px 30px;border:none;border-radius:var(--rs);font-size:.92rem;font-weight:700;cursor:pointer;transition:all .25s;flex:1;letter-spacing:.01em}
+.btn-calc{background:var(--acc);color:#0d1117;box-shadow:0 4px 20px #00c89635}
+.btn-calc:hover{background:#00e0aa;box-shadow:0 6px 28px #00c89650;transform:translateY(-1px)}
+.btn-calc:active{transform:translateY(0)}
+.btn-reset{background:transparent;border:1.5px solid var(--bdr);color:var(--muted)}
+.btn-reset:hover{border-color:var(--bdr2);color:var(--text);background:var(--s2)}
+
+/* SELECTED CABLE BADGE */
+.sel-badge{display:none;align-items:center;gap:8px;background:var(--accD);border:1px solid var(--accG);border-radius:999px;padding:5px 14px;font-size:.78rem;font-weight:700;color:var(--acc);margin-bottom:10px}
+.sel-badge.show{display:inline-flex}
+
+/* WIRE CONFIG */
+.wire-section{display:none;border-top:1px solid var(--bdr);padding-top:20px;margin-top:4px;animation:fadeIn .25s ease}
+.wire-section.show{display:block}
+.wire-cfg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+.wcfg{border:1.5px solid var(--bdr);border-radius:var(--rs);padding:12px 10px 10px;cursor:pointer;transition:all .2s;text-align:center;position:relative;overflow:hidden}
+.wcfg:hover{border-color:var(--bdr2);background:var(--s2)}
+.wcfg.sel{border-color:var(--acc);background:var(--accD)}
+.wcfg::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--bdr);transition:background .2s}
+.wcfg.sel::before{background:var(--acc)}
+.wcfg-vis{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin-bottom:8px;height:32px}
+.wv-row{display:flex;align-items:center;gap:3px}
+.wdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.wdot.r{background:#f85149}
+.wdot.b{background:#58a6ff}
+.wdot.r2{background:#ff8c69}
+.wdot.b2{background:#7ec8ff}
+.wline{height:2.5px;flex:1;min-width:20px;border-radius:999px}
+.wline.r{background:#f85149}
+.wline.b{background:#58a6ff}
+.wline.r2{background:#ff8c69}
+.wline.b2{background:#7ec8ff}
+.wline.dim{background:var(--bdr)}
+.wcfg-label{font-size:.81rem;font-weight:700;color:var(--text);margin-bottom:2px}
+.wcfg-sub{font-size:.67rem;color:var(--muted);line-height:1.45}
+.wcfg-r{font-size:.7rem;color:var(--acc);font-weight:700;margin-top:5px;min-height:14px;opacity:0;transition:opacity .2s}
+.wcfg.sel .wcfg-r{opacity:1}
+.wire-note{border-radius:var(--rs);padding:11px 15px;font-size:.79rem;color:var(--muted);line-height:1.65;margin-top:8px;border:1px solid}
+.wire-note.info{background:var(--accD);border-color:var(--accG)}
+.wire-note.info b{color:var(--acc)}
+.wire-note.warn{background:var(--yD);border-color:#e3b34125}
+.wire-note.warn b{color:var(--yellow)}
+.wire-note.na{background:var(--redD);border-color:#f8514920}
+.wire-note.na b{color:var(--red)}
+
+/* RESULTS */
+#results{display:none}
+#results.show{display:block;animation:slideUp .4s cubic-bezier(.22,.68,0,1.2) forwards}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+.status{border-radius:var(--rs);padding:18px 22px;display:flex;align-items:center;gap:16px;margin-bottom:20px;border:1px solid}
+.status.ok  {background:var(--greenD);border-color:#3fb95030}
+.status.warn{background:var(--yD);border-color:#e3b34130}
+.status.crit{background:var(--redD);border-color:#f8514930}
+.s-icon{font-size:1.9rem;flex-shrink:0;line-height:1}
+.s-title{font-size:1rem;font-weight:700}
+.status.ok   .s-title{color:var(--green)}
+.status.warn .s-title{color:var(--yellow)}
+.status.crit .s-title{color:var(--red)}
+.s-sub{font-size:.82rem;color:var(--muted);margin-top:3px;line-height:1.6}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:16px}
+.metric{background:var(--s2);border:1px solid var(--bdr);border-radius:var(--rs);padding:18px 14px;position:relative;overflow:hidden;text-align:center}
+.metric::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--mc,var(--acc))}
+.m-lbl{font-size:.64rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.m-val{font-size:1.9rem;font-weight:800;color:var(--mc,var(--text));line-height:1;font-variant-numeric:tabular-nums}
+.m-unit{font-size:.74rem;color:var(--muted);margin-top:3px}
+
+/* DETAIL ROW */
+.detail-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.detail-item{background:var(--s2);border:1px solid var(--bdr);border-radius:var(--rs);padding:11px 13px}
+.d-lbl{font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
+.d-val{font-size:.92rem;font-weight:700;color:var(--text)}
+
+/* GAUGE */
+.gauge-wrap{margin-bottom:4px}
+.gauge-head{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--muted);margin-bottom:7px}
+.gauge-track{background:var(--bg);border-radius:999px;height:11px;overflow:hidden;border:1px solid var(--bdr)}
+.gauge-fill{height:100%;border-radius:999px;transition:width .8s cubic-bezier(.4,0,.2,1),background .4s;position:relative;overflow:hidden}
+.gauge-fill::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff20,transparent);animation:shimmer 1.8s infinite}
+@keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.gauge-marks{display:flex;justify-content:space-between;margin-top:4px;font-size:.66rem;color:var(--dim)}
+
+/* RECOMMENDATION BOX */
+.rec-box{border-radius:var(--rs);padding:14px 18px;font-size:.83rem;line-height:1.7;border:1px solid;margin-top:14px}
+.rec-box.ok  {background:var(--greenD);border-color:#3fb95025;color:#56d364}
+.rec-box.warn{background:var(--yD);border-color:#e3b34125;color:var(--yellow)}
+.rec-box.crit{background:var(--redD);border-color:#f8514925;color:#ff7b72}
+
+/* EDU */
+.edu-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.edu-item{background:var(--s2);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px 18px;transition:border-color .2s}
+.edu-item:hover{border-color:var(--bdr2)}
+.edu-num{width:26px;height:26px;border-radius:50%;background:var(--accD);border:1px solid var(--accG);color:var(--acc);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.edu-title{font-size:.86rem;font-weight:700;color:var(--text);margin-bottom:6px}
+.edu-text{font-size:.79rem;color:var(--muted);line-height:1.65}
+
+/* REFERENCE TABLE */
+.ref-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.ref-table thead th{background:var(--s3);padding:9px 12px;font-size:.65rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;border-bottom:1px solid var(--bdr);white-space:nowrap}
+.ref-table tbody td{padding:9px 12px;border-bottom:1px solid var(--bdr);color:var(--muted);vertical-align:top;line-height:1.5}
+.ref-table tbody tr:last-child td{border-bottom:none}
+.ref-table tbody tr:hover td{background:var(--s2);color:var(--text)}
+.tv{color:var(--acc);font-weight:700}
+.ref-table .cat-sep td{background:var(--s3);font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--acc);padding:8px 12px;border-bottom:1px solid var(--bdr)}
+
+/* FORMULA BOX */
+.formula-box{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px 20px;font-family:'Courier New',monospace;text-align:center;margin:18px 0}
+.f-main{font-size:1rem;font-weight:700;color:var(--acc);letter-spacing:.04em}
+.f-sub{font-size:.77rem;color:var(--muted);margin-top:7px;line-height:1.7;font-family:'Segoe UI',system-ui,sans-serif}
+
+/* FOOTER */
+footer{background:var(--s1);border-top:1px solid var(--bdr);padding:34px 24px;text-align:center;position:relative;z-index:1}
+.f-label{font-size:.7rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+.f-links{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.f-link{display:inline-flex;align-items:center;gap:7px;text-decoration:none;font-size:.83rem;font-weight:600;padding:9px 18px;border-radius:var(--rs);border:1px solid var(--bdr);color:var(--text);transition:all .25s}
+.f-link:hover{background:var(--s2)}
+.f-yt:hover{color:#ff4444;border-color:#ff444450}
+.f-wa:hover{color:#25d366;border-color:#25d36650}
+.f-copy{font-size:.72rem;color:var(--dim)}
+
+/* RESPONSIVE */
+@media(max-width:640px){
+  header{padding:40px 16px 34px}
+  .container{padding:28px 13px 50px;gap:18px}
+  .card{padding:18px}
+  .fg2,.fg3{grid-template-columns:1fr}
+  .metrics{grid-template-columns:1fr 1fr}
+  .metrics .metric:last-child{grid-column:1/-1}
+  .detail-grid{grid-template-columns:1fr 1fr}
+  .edu-grid{grid-template-columns:1fr}
+  .btn-row{flex-direction:column}
+  .tab{font-size:.76rem;padding:9px 10px}
+  .copts{grid-template-columns:1fr 1fr}
+  .m-val{font-size:1.6rem}
+}
+@media print{
+  body::before,header::before,header::after{display:none}
+  .btn-row,footer,.tab-bar{display:none!important}
+  body{background:#fff;color:#000}
+  .card{border:1px solid #ddd}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">⚡ ELV Engineering Tool</div>
+  <h1>Voltage Drop Calculator</h1>
+  <p>Calculate voltage loss in cables for CCTV, access control, intercom &amp; ELV systems. Select your cable type the way engineers actually specify it — by standard, AWG, or core size.</p>
+</header>
+
+<main>
+<div class="container">
+
+  <!-- INPUT CARD -->
+  <div class="card">
+    <div class="ctitle"><span class="ic">🔌</span>Cable Type Selection</div>
+
+    <!-- TABS -->
+    <div class="tab-bar" id="tabBar">
+      <button class="tab active" onclick="switchTab('cat',this)">UTP / Cat Cable</button>
+      <button class="tab" onclick="switchTab('copper',this)">Copper Multi-core</button>
+      <button class="tab" onclick="switchTab('coax',this)">Coaxial / Other</button>
+    </div>
+
+    <!-- ── PANEL: UTP CAT CABLES ── -->
+    <div class="cable-panel active" id="panel-cat">
+      <div class="copts" id="opts-cat">
+
+        <div class="copt" data-r="9.38" data-awg="22" onclick="selCable(this,'cat')" style="--cc:var(--blue)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">Cat5e</div>
+          <div class="copt-spec">24 AWG · 0.205mm² · UTP/STP<br/>Solid or stranded</div>
+          <div class="copt-ohm">9.38 Ω/100m</div>
+        </div>
+
+        <div class="copt" data-r="9.38" data-awg="23" onclick="selCable(this,'cat')" style="--cc:var(--acc)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">Cat6 — 23 AWG</div>
+          <div class="copt-spec">23 AWG · 0.258mm² · UTP/STP<br/>Most common Cat6</div>
+          <div class="copt-ohm">9.38 Ω/100m</div>
+        </div>
+
+        <div class="copt" data-r="7.38" data-awg="22" onclick="selCable(this,'cat')" style="--cc:var(--acc)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">Cat6 — 22 AWG</div>
+          <div class="copt-spec">22 AWG · 0.326mm² · UTP/STP<br/>Thicker conductor</div>
+          <div class="copt-ohm">7.38 Ω/100m</div>
+        </div>
+
+        <div class="copt" data-r="9.38" data-awg="23" onclick="selCable(this,'cat')" style="--cc:var(--purple)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">Cat6A — 23 AWG</div>
+          <div class="copt-spec">23 AWG · 0.258mm² · U/FTP or F/FTP<br/>10G, 500MHz bandwidth</div>
+          <div class="copt-ohm">9.38 Ω/100m</div>
+        </div>
+
+        <div class="copt" data-r="7.38" data-awg="22" onclick="selCable(this,'cat')" style="--cc:var(--purple)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">Cat6A — 22 AWG</div>
+          <div class="copt-spec">22 AWG · 0.326mm² · U/FTP<br/>Lower resistance variant</div>
+          <div class="copt-ohm">7.38 Ω/100m</div>
+        </div>
+
+        <div class="copt" data-r="6.00" data-awg="22" onclick="selCable(this,'cat')" style="--cc:var(--yellow)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">Cat7 — 22 AWG</div>
+          <div class="copt-spec">22 AWG · 0.326mm² · S/FTP or P/FTP<br/>600MHz, shielded pairs</div>
+          <div class="copt-ohm">6.00 Ω/100m</div>
+        </div>
+
+        <div class="copt" data-r="5.52" data-awg="22" onclick="selCable(this,'cat')" style="--cc:var(--yellow)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">Cat7A — 22 AWG</div>
+          <div class="copt-spec">22 AWG · 0.326mm²+ · S/FTP<br/>1000MHz, lowest drop</div>
+          <div class="copt-ohm">5.52 Ω/100m</div>
+        </div>
+
+        <div class="copt" data-r="9.38" data-awg="24" onclick="selCable(this,'cat')" style="--cc:var(--red)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">Cat5 (legacy)</div>
+          <div class="copt-spec">24 AWG · 0.205mm² · UTP<br/>100MHz, older installs</div>
+          <div class="copt-ohm">9.38 Ω/100m</div>
+        </div>
+
+      </div>
+      <div class="cable-info" id="info-cat">
+        <b id="info-cat-title"></b><span id="info-cat-body"></span>
+      </div>
+    </div>
+
+    <!-- ── PANEL: COPPER MULTI-CORE ── -->
+    <div class="cable-panel" id="panel-copper">
+      <div class="copts" id="opts-copper">
+
+        <div class="copt" data-r="36.0" onclick="selCable(this,'copper')" style="--cc:var(--yellow)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">2-Core 0.5mm²</div>
+          <div class="copt-spec">2× 0.5mm² / 20 AWG<br/>Light duty — sensors</div>
+          <div class="copt-ohm">36.0 Ω/km per core</div>
+        </div>
+
+        <div class="copt" data-r="24.0" onclick="selCable(this,'copper')" style="--cc:var(--acc)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">2-Core 0.75mm²</div>
+          <div class="copt-spec">2× 0.75mm² / 18 AWG<br/>Short camera runs</div>
+          <div class="copt-ohm">24.0 Ω/km per core</div>
+        </div>
+
+        <div class="copt" data-r="18.0" onclick="selCable(this,'copper')" style="--cc:var(--acc)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">2-Core 1.0mm²</div>
+          <div class="copt-spec">2× 1.0mm² / 17 AWG<br/>Standard DC supply</div>
+          <div class="copt-ohm">18.0 Ω/km per core</div>
+        </div>
+
+        <div class="copt" data-r="12.0" onclick="selCable(this,'copper')" style="--cc:var(--blue)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">2-Core 1.5mm²</div>
+          <div class="copt-spec">2× 1.5mm² / 15 AWG<br/>Medium runs, PTZ</div>
+          <div class="copt-ohm">12.0 Ω/km per core</div>
+        </div>
+
+        <div class="copt" data-r="7.41" onclick="selCable(this,'copper')" style="--cc:var(--blue)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">2-Core 2.5mm²</div>
+          <div class="copt-spec">2× 2.5mm² / 13 AWG<br/>Long runs, high load</div>
+          <div class="copt-ohm">7.41 Ω/km per core</div>
+        </div>
+
+        <div class="copt" data-r="18.0" onclick="selCable(this,'copper')" style="--cc:var(--yellow)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">4-Core 1.0mm²</div>
+          <div class="copt-spec">4× 1.0mm² / 17 AWG<br/>Dual-device or ACS</div>
+          <div class="copt-ohm">18.0 Ω/km per core</div>
+        </div>
+
+        <div class="copt" data-r="12.0" onclick="selCable(this,'copper')" style="--cc:var(--yellow)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">4-Core 1.5mm²</div>
+          <div class="copt-spec">4× 1.5mm² / 15 AWG<br/>Access control, intercom</div>
+          <div class="copt-ohm">12.0 Ω/km per core</div>
+        </div>
+
+        <div class="copt" data-r="7.41" onclick="selCable(this,'copper')" style="--cc:var(--purple)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">4-Core 2.5mm²</div>
+          <div class="copt-spec">4× 2.5mm² / 13 AWG<br/>Multi-device, long runs</div>
+          <div class="copt-ohm">7.41 Ω/km per core</div>
+        </div>
+
+      </div>
+      <div class="cable-info" id="info-copper">
+        <b id="info-copper-title"></b><span id="info-copper-body"></span>
+      </div>
+    </div>
+
+    <!-- ── PANEL: COAXIAL / OTHER ── -->
+    <div class="cable-panel" id="panel-coax">
+      <div class="copts" id="opts-coax">
+
+        <div class="copt" data-r="4.70" onclick="selCable(this,'coax')" style="--cc:var(--muted)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">RG59 Coax</div>
+          <div class="copt-spec">Inner: 0.58mm / 23AWG<br/>CCTV analogue, 75Ω</div>
+          <div class="copt-ohm">4.70 Ω/100m (inner)</div>
+        </div>
+
+        <div class="copt" data-r="2.80" onclick="selCable(this,'coax')" style="--cc:var(--muted)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">RG6 Coax</div>
+          <div class="copt-spec">Inner: 1.02mm / 18AWG<br/>Longer runs, 75Ω</div>
+          <div class="copt-ohm">2.80 Ω/100m (inner)</div>
+        </div>
+
+        <div class="copt" data-r="18.0" onclick="selCable(this,'coax')" style="--cc:var(--red)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">Fire Alarm Cable 2-core</div>
+          <div class="copt-spec">2× 1.0mm² / 17 AWG<br/>Red LSZH, fire-rated</div>
+          <div class="copt-ohm">18.0 Ω/km per core</div>
+        </div>
+
+        <div class="copt" data-r="12.0" onclick="selCable(this,'coax')" style="--cc:var(--red)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">Fire Alarm Cable 2-core</div>
+          <div class="copt-spec">2× 1.5mm² / 15 AWG<br/>Red LSZH, fire-rated</div>
+          <div class="copt-ohm">12.0 Ω/km per core</div>
+        </div>
+
+        <div class="copt" data-r="9.38" onclick="selCable(this,'coax')" style="--cc:var(--green)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">Alarm / Signal Cable</div>
+          <div class="copt-spec">24 AWG / 0.205mm²<br/>PIR, door contacts, bell wire</div>
+          <div class="copt-ohm">9.38 Ω/100m</div>
+        </div>
+
+        <div class="copt" data-r="7.41" onclick="selCable(this,'coax')" style="--cc:var(--blue)">
+          <div class="copt-check">✓</div>
+          <div class="copt-name">Speaker Cable</div>
+          <div class="copt-spec">2× 2.5mm² / 13 AWG<br/>PA systems, intercoms</div>
+          <div class="copt-ohm">7.41 Ω/km</div>
+        </div>
+
+      </div>
+      <div class="cable-info" id="info-coax">
+        <b id="info-coax-title"></b><span id="info-coax-body"></span>
+      </div>
+    </div>
+
+    <!-- SELECTED INDICATOR -->
+    <div class="sel-badge" id="selBadge">
+      <span>✓</span><span id="selBadgeText">No cable selected</span>
+    </div>
+
+    <!-- WIRE CONFIGURATION -->
+    <div class="wire-section" id="wireSection">
+      <div class="ctitle" style="margin-bottom:14px"><span class="ic">🔀</span>Wire Configuration — How many wires carrying current?</div>
+      <p style="font-size:.81rem;color:var(--muted);line-height:1.7;margin-bottom:16px">
+        Cat5/6/7 cables have <b style="color:var(--text)">8 wires (4 pairs)</b>. Copper multi-core cables have defined cores. You can parallel multiple wires together on the same conductor to reduce resistance — a common field technique for long DC power runs.
+      </p>
+
+      <div class="wire-cfg-grid" id="wireCfgGrid">
+
+        <div class="wcfg sel" data-w="1" onclick="selWire(this)">
+          <div class="wcfg-vis">
+            <div class="wv-row"><div class="wdot r"></div><div class="wline r"></div><div class="wdot r"></div></div>
+            <div class="wv-row"><div class="wdot b"></div><div class="wline b"></div><div class="wdot b"></div></div>
+          </div>
+          <div class="wcfg-label">1 Wire Each Way</div>
+          <div class="wcfg-sub">1× +ve, 1× −ve<br/>Standard single-pair</div>
+          <div class="wcfg-r" id="wr1">—</div>
+        </div>
+
+        <div class="wcfg" data-w="2" onclick="selWire(this)">
+          <div class="wcfg-vis">
+            <div class="wv-row"><div class="wdot r"></div><div class="wline r"></div><div class="wdot r"></div></div>
+            <div class="wv-row"><div class="wdot r2"></div><div class="wline r2"></div><div class="wdot r2"></div></div>
+            <div class="wv-row"><div class="wdot b"></div><div class="wline b"></div><div class="wdot b"></div></div>
+            <div class="wv-row" style="opacity:0"><div class="wdot b2"></div><div class="wline b2"></div></div>
+          </div>
+          <div class="wcfg-label">2 Wires +ve, 1 Wire −ve</div>
+          <div class="wcfg-sub">2× +ve parallel<br/>1× −ve return</div>
+          <div class="wcfg-r" id="wr2">—</div>
+        </div>
+
+        <div class="wcfg" data-w="22" onclick="selWire(this)">
+          <div class="wcfg-vis">
+            <div class="wv-row"><div class="wdot r"></div><div class="wline r"></div><div class="wdot r"></div></div>
+            <div class="wv-row"><div class="wdot r2"></div><div class="wline r2"></div><div class="wdot r2"></div></div>
+            <div class="wv-row"><div class="wdot b"></div><div class="wline b"></div><div class="wdot b"></div></div>
+            <div class="wv-row"><div class="wdot b2"></div><div class="wline b2"></div><div class="wdot b2"></div></div>
+          </div>
+          <div class="wcfg-label">2 Wires Each Way</div>
+          <div class="wcfg-sub">2× +ve, 2× −ve<br/>Balanced parallel</div>
+          <div class="wcfg-r" id="wr22">—</div>
+        </div>
+
+        <div class="wcfg" data-w="4" onclick="selWire(this)">
+          <div class="wcfg-vis">
+            <div class="wv-row"><div class="wdot r"></div><div class="wline r" style="min-width:10px"></div><div class="wdot r"></div></div>
+            <div class="wv-row"><div class="wdot r2"></div><div class="wline r2" style="min-width:10px"></div><div class="wdot r2"></div></div>
+            <div class="wv-row"><div class="wdot b"></div><div class="wline b" style="min-width:10px"></div><div class="wdot b"></div></div>
+            <div class="wv-row"><div class="wdot b2"></div><div class="wline b2" style="min-width:10px"></div><div class="wdot b2"></div></div>
+          </div>
+          <div class="wcfg-label">4 Wires Each Way</div>
+          <div class="wcfg-sub">4× +ve, 4× −ve<br/>Max parallel (Cat cable)</div>
+          <div class="wcfg-r" id="wr4">—</div>
+        </div>
+
+      </div>
+
+      <div class="wire-note info" id="wireNote">
+        <b>1 wire each way</b> — Standard configuration. One conductor carries positive, one carries negative/return. Resistance = single wire value.
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--bdr);margin:20px 0 22px"/>
+
+    <div class="ctitle" style="margin-bottom:18px"><span class="ic">⚙️</span>System Parameters</div>
+
+    <div class="fg3" style="margin-bottom:18px">
+
+      <div class="field">
+        <label class="lbl" for="supplyV">Supply Voltage <span class="req">*</span></label>
+        <select id="supplyV">
+          <option value="">— Select —</option>
+          <option value="12">12 V DC</option>
+          <option value="24">24 V DC</option>
+          <option value="48">48 V DC</option>
+          <option value="110">110 V AC</option>
+          <option value="220">220 V AC</option>
+          <option value="230">230 V AC</option>
+        </select>
+        <span class="errmsg" id="e-supply"></span>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="cableLen">Cable Length (m) <span class="req">*</span></label>
+        <input type="number" id="cableLen" placeholder="e.g. 50" min="0.1" max="5000" step="0.1"/>
+        <span class="hint">One-way distance. Formula uses 2× for return path.</span>
+        <span class="errmsg" id="e-len"></span>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="loadCurrent">Load Current (A) <span class="req">*</span></label>
+        <input type="number" id="loadCurrent" placeholder="e.g. 0.5" min="0.01" max="100" step="0.01"/>
+        <span class="hint">Total current at end of cable.</span>
+        <span class="errmsg" id="e-curr"></span>
+      </div>
+
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-calc" onclick="calculate()">⚡ Calculate Voltage Drop</button>
+      <button class="btn btn-reset" onclick="resetAll()">↺ Reset</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div class="card">
+      <div class="ctitle"><span class="ic">📊</span>Calculation Results</div>
+
+      <div class="status" id="sBanner">
+        <div class="s-icon" id="sIcon"></div>
+        <div><div class="s-title" id="sTitle"></div><div class="s-sub" id="sSub"></div></div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric" style="--mc:var(--yellow)">
+          <div class="m-lbl">Voltage Drop</div>
+          <div class="m-val" id="rDrop">—</div>
+          <div class="m-unit">Volts</div>
+        </div>
+        <div class="metric" id="rDevCard">
+          <div class="m-lbl">Voltage at Device</div>
+          <div class="m-val" id="rDev">—</div>
+          <div class="m-unit">Volts</div>
+        </div>
+        <div class="metric" id="rPctCard">
+          <div class="m-lbl">Drop %</div>
+          <div class="m-val" id="rPct">—</div>
+          <div class="m-unit">%</div>
+        </div>
+      </div>
+
+      <div class="detail-grid" style="grid-template-columns:repeat(4,1fr)">
+        <div class="detail-item"><div class="d-lbl">Cable</div><div class="d-val" id="dCable">—</div></div>
+        <div class="detail-item"><div class="d-lbl">Wire Config</div><div class="d-val" id="dWire">—</div></div>
+        <div class="detail-item"><div class="d-lbl">Effective Ω/100m</div><div class="d-val" id="dRes">—</div></div>
+        <div class="detail-item"><div class="d-lbl">Loop Resistance</div><div class="d-val" id="dLoopR">—</div></div>
+      </div>
+
+      <div class="gauge-wrap">
+        <div class="gauge-head"><span style="font-weight:700;font-size:.84rem;color:var(--text)">Voltage Drop %</span><span id="gPct" style="font-weight:700;font-size:.88rem">0%</span></div>
+        <div class="gauge-track"><div class="gauge-fill" id="gFill" style="width:0%"></div></div>
+        <div class="gauge-marks"><span>0%</span><span>5% ✓</span><span>10% ⚠</span><span>15%</span><span>20%+</span></div>
+      </div>
+
+      <div class="rec-box" id="recBox"></div>
+
+    </div>
+  </div>
+
+  <!-- EDUCATION CARD -->
+  <div class="card">
+    <div class="ctitle"><span class="ic">📘</span>Voltage Drop — Why It Matters for CCTV &amp; ELV</div>
+
+    <p style="font-size:.87rem;color:var(--muted);line-height:1.85;margin-bottom:18px">
+      Voltage drop is the reduction in electrical potential along a cable due to conductor resistance. In CCTV and ELV systems, excessive drop means the device receives insufficient voltage — causing reboots, dim IR, weak locks, or complete failure. The problem is most severe in <b style="color:var(--text)">12V DC systems</b> where even a 1.2V drop (10%) pushes the device below its minimum operating threshold.
+    </p>
+
+    <div class="formula-box">
+      <div class="f-main">Voltage Drop (V) = (2 × L × I × R) ÷ 1000</div>
+      <div class="f-sub">
+        <b style="color:var(--text)">L</b> = one-way cable length (m) &nbsp;|&nbsp; <b style="color:var(--text)">I</b> = current (A) &nbsp;|&nbsp; <b style="color:var(--text)">R</b> = conductor resistance (Ω/km)<br/>
+        Factor of <b style="color:var(--text)">2×</b> accounts for the full loop: positive conductor + negative return
+      </div>
+    </div>
+
+    <div class="edu-grid" style="margin-bottom:22px">
+      <div class="edu-item">
+        <div class="edu-num">1</div>
+        <div class="edu-title">Why Cat6 AWG matters for PoE</div>
+        <div class="edu-text">PoE carries both data and power over the same pairs. A 23AWG Cat6 cable (9.38Ω/100m) powering a 15.4W PoE camera at 48V over 80m gives ~0.9V drop — acceptable. The same cable at 100m pushes above 5% and the switch's PoE budget compensation may not fully cover it. Thicker 22AWG reduces drop by ~20%.</div>
+      </div>
+      <div class="edu-item">
+        <div class="edu-num">2</div>
+        <div class="edu-title">12V DC is the most vulnerable</div>
+        <div class="edu-text">A 12V camera with a 10.8V minimum (typical Hikvision/Dahua) has only 1.2V of tolerance — just 10%. A 50m run of 0.75mm² cable carrying 500mA exceeds this. Always use 1.5mm² or 2.5mm² for 12V DC runs beyond 30m, or switch to PoE.</div>
+      </div>
+      <div class="edu-item">
+        <div class="edu-num">3</div>
+        <div class="edu-title">4-core copper for access control</div>
+        <div class="edu-text">Magnetic locks draw 250–500mA at 12V. A 4-core 1.5mm² cable allows you to run 2 cores in parallel for power (halving effective resistance) while using the other 2 for door status/REX signal. This effectively doubles the current capacity and halves voltage drop.</div>
+      </div>
+      <div class="edu-item">
+        <div class="edu-num">4</div>
+        <div class="edu-title">Coax for analogue + DC power</div>
+        <div class="edu-text">RG59 with a power-pair (Siamese cable) provides the coax signal and 2× 0.75mm² power conductors. The inner conductor resistance of RG59 is ~4.7Ω/100m — calculate drop on the thin power pair, not the coax. For HD-TVI/AHD, coax distance can exceed 300m but power must be local.</div>
+      </div>
+    </div>
+
+    <div style="border-top:1px solid var(--bdr);padding-top:20px">
+      <div class="ctitle" style="margin-bottom:14px"><span class="ic">📋</span>Cable Reference — Resistance &amp; Max Recommended Runs</div>
+      <div style="overflow-x:auto;border-radius:var(--rs);border:1px solid var(--bdr)">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>Cable Type</th>
+              <th>AWG / Size</th>
+              <th>Resistance</th>
+              <th>Max Run (12V, 0.5A, &lt;5%)</th>
+              <th>Max Run (24V, 0.5A, &lt;5%)</th>
+              <th>Typical Use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="cat-sep"><td colspan="6">UTP / Cat Cable</td></tr>
+            <tr><td>Cat5 / Cat5e</td><td>24 AWG</td><td class="tv">9.38 Ω/100m</td><td>64 m</td><td>128 m</td><td>Legacy CCTV, short PoE</td></tr>
+            <tr><td>Cat6</td><td>23 AWG</td><td class="tv">9.38 Ω/100m</td><td>64 m</td><td>128 m</td><td>Standard PoE cameras</td></tr>
+            <tr><td>Cat6</td><td>22 AWG</td><td class="tv">7.38 Ω/100m</td><td>81 m</td><td>162 m</td><td>Longer PoE runs</td></tr>
+            <tr><td>Cat6A</td><td>23 AWG</td><td class="tv">9.38 Ω/100m</td><td>64 m</td><td>128 m</td><td>10G PoE+ installations</td></tr>
+            <tr><td>Cat7</td><td>22 AWG</td><td class="tv">6.00 Ω/100m</td><td>100 m</td><td>200 m</td><td>High-density PoE floors</td></tr>
+            <tr><td>Cat7A</td><td>22 AWG</td><td class="tv">5.52 Ω/100m</td><td>108 m</td><td>217 m</td><td>Max reach PoE runs</td></tr>
+            <tr class="cat-sep"><td colspan="6">Copper Multi-core</td></tr>
+            <tr><td>2-core</td><td>0.5 mm²</td><td class="tv">36.0 Ω/km</td><td>33 m</td><td>67 m</td><td>Short sensor runs</td></tr>
+            <tr><td>2-core</td><td>0.75 mm²</td><td class="tv">24.0 Ω/km</td><td>50 m</td><td>100 m</td><td>Standard DC camera</td></tr>
+            <tr><td>2-core</td><td>1.0 mm²</td><td class="tv">18.0 Ω/km</td><td>67 m</td><td>133 m</td><td>CCTV, intercom PSU</td></tr>
+            <tr><td>2-core</td><td>1.5 mm²</td><td class="tv">12.0 Ω/km</td><td>100 m</td><td>200 m</td><td>PTZ cameras, mag-lock</td></tr>
+            <tr><td>2-core</td><td>2.5 mm²</td><td class="tv">7.41 Ω/km</td><td>162 m</td><td>324 m</td><td>Long runs, high current</td></tr>
+            <tr class="cat-sep"><td colspan="6">Coaxial</td></tr>
+            <tr><td>RG59 (inner)</td><td>23 AWG</td><td class="tv">4.70 Ω/100m</td><td>—</td><td>—</td><td>Analogue CCTV signal</td></tr>
+            <tr><td>RG6 (inner)</td><td>18 AWG</td><td class="tv">2.80 Ω/100m</td><td>—</td><td>—</td><td>Long coax signal runs</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</main>
+
+<footer>
+  <div class="f-label">Designed for ELV Engineers</div>
+  <div class="f-links">
+    <a class="f-link f-yt" href="https://www.youtube.com/@mojahidtechengineer" target="_blank" rel="noopener">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1C24 15.9 24 12 24 12s0-3.9-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+      Mojahid Tech Engineer
+    </a>
+    <a class="f-link f-wa" href="https://wa.me/918825169485" target="_blank" rel="noopener">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-1-.3-.1-.5-.1-.7.1-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.1.2-.3.3-.5.1-.2 0-.4 0-.5 0-.1-.6-1.5-.9-2.1-.2-.5-.5-.4-.7-.4h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.2.2 2 3 4.8 4.2.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.5-.1 1.6-.7 1.8-1.3.2-.6.2-1.2.1-1.3-.1-.1-.3-.2-.6-.3zM12 2a10 10 0 0 0-8.6 15l-1.3 4 4-1.3A10 10 0 1 0 12 2z"/></svg>
+      +91 88251 69485
+    </a>
+  </div>
+  <div class="f-copy">&copy; 2025 Mojahid Tech Engineer &middot; Voltage Drop Calculator for ELV Engineers</div>
+</footer>
+
+<script>
+var selR      = null;   /* single-wire resistance Ω/100m (always normalised) */
+var selName   = '';
+var activeTab = 'cat';
+var selWires  = 1;      /* wire configuration: 1, 2 (asymm), 22 (balanced), 4 */
+var maxWires  = 1;      /* max wires allowed by cable type */
+
+/* ─────────────────────────────────────────────
+   WIRE CONFIG: how many parallel wires each way
+   Effective R per conductor = R_single / n_parallel
+   Loop R = (R_pos_eff + R_neg_eff) × length
+   Config 1  → pos×1, neg×1  → loop = 2 × R_single
+   Config 2  → pos×2, neg×1  → loop = (R/2 + R/1) = 1.5 × R
+   Config 22 → pos×2, neg×2  → loop = 2 × R/2 = R
+   Config 4  → pos×4, neg×4  → loop = 2 × R/4 = 0.5 × R
+───────────────────────────────────────────── */
+var WIRE_CFG = {
+  1:  { posW:1, negW:1, label:'1 wire each way',   loopMult:2.0 },
+  2:  { posW:2, negW:1, label:'2× +ve, 1× −ve',   loopMult:1.5 },
+  22: { posW:2, negW:2, label:'2 wires each way',  loopMult:1.0 },
+  4:  { posW:4, negW:4, label:'4 wires each way',  loopMult:0.5 }
+};
+
+/* ── CABLE INFO ── */
+var CINFO = {
+  cat: {
+    'Cat5e':         ['Cat5e — 24 AWG, 9.38 Ω/100m', ' — 8 wires (4 pairs). Adequate for PoE cameras up to 60m. You can parallel pairs to extend range — select wire config above.'],
+    'Cat6 — 23 AWG': ['Cat6 23AWG — 9.38 Ω/100m', ' — 8 wires (4 pairs). Standard PoE camera runs. Paralleling 2 pairs per polarity halves resistance. Use config "2 each way" for runs over 70m.'],
+    'Cat6 — 22 AWG': ['Cat6 22AWG — 7.38 Ω/100m', ' — 8 wires (4 pairs). ~21% lower resistance than 23AWG. Ideal for PoE+ at long runs. With 4-wire config, effective Ω drops to ~1.85 Ω/100m.'],
+    'Cat6A — 23 AWG':['Cat6A 23AWG — 9.38 Ω/100m', ' — 8 wires (4 pairs). Shielded (U/FTP). Parallel pairs for extended DC runs without adding more cables.'],
+    'Cat6A — 22 AWG':['Cat6A 22AWG — 7.38 Ω/100m', ' — 8 wires (4 pairs). Lower resistance with full shielding. 4-wire config gives ~1.85 Ω/100m effective.'],
+    'Cat7 — 22 AWG': ['Cat7 22AWG — 6.00 Ω/100m', ' — 8 wires, individually shielded pairs (S/FTP). 4-wire config achieves 1.50 Ω/100m effective — excellent for long PoE++ runs.'],
+    'Cat7A — 22 AWG':['Cat7A 22AWG — 5.52 Ω/100m', ' — 8 wires. Lowest resistance Cat cable. 4-wire parallel config gives ~1.38 Ω/100m — maximum reach for any UTP power delivery.'],
+    'Cat5 (legacy)': ['Cat5 legacy — 24 AWG, 9.38 Ω/100m', ' — 8 wires. Obsolete but still found in existing sites. Parallel pairs can squeeze more distance out of ageing infrastructure.']
+  },
+  copper: {
+    '2-Core 0.5mm²': ['2-Core 0.5mm² — 36 Ω/km', ' — 2 conductors. Use both as +ve and −ve. No paralleling possible (only 1 wire per polarity).'],
+    '2-Core 0.75mm²':['2-Core 0.75mm² — 24 Ω/km', ' — 2 conductors. Single pair only. Upgrade to 1.5mm² for runs beyond 40m.'],
+    '2-Core 1.0mm²': ['2-Core 1.0mm² — 18 Ω/km', ' — 2 conductors. Standard DC supply. Single pair only.'],
+    '2-Core 1.5mm²': ['2-Core 1.5mm² — 12 Ω/km', ' — 2 conductors. Recommended for new CCTV DC runs. Single pair only.'],
+    '2-Core 2.5mm²': ['2-Core 2.5mm² — 7.41 Ω/km', ' — 2 conductors. Heavy-duty. Single pair only.'],
+    '4-Core 1.0mm²': ['4-Core 1.0mm² — 18 Ω/km', ' — 4 conductors. Run 2 cores in parallel for +ve, 2 for −ve to halve resistance. Select "2 each way" config. Remaining 0 spare.'],
+    '4-Core 1.5mm²': ['4-Core 1.5mm² — 12 Ω/km', ' — 4 conductors. Parallel 2+2 for power, perfect for mag-locks. "2 each way" halves drop.'],
+    '4-Core 2.5mm²': ['4-Core 2.5mm² — 7.41 Ω/km', ' — 4 conductors. Heavy-duty multi-core. 2+2 parallel for extra-long or high-current DC runs.']
+  },
+  coax: {
+    'RG59 Coax':             ['RG59 — 4.70 Ω/100m', ' — Single inner conductor. No paralleling. Resistance is for signal path only.'],
+    'RG6 Coax':              ['RG6 — 2.80 Ω/100m', ' — Single inner conductor. No paralleling.'],
+    'Fire Alarm Cable 2-core':['Fire Alarm 2-core — 18 Ω/km or 12 Ω/km', ' — 2 conductors. Single pair only. No paralleling.'],
+    'Alarm / Signal Cable':   ['Alarm/Signal — 24AWG, 9.38 Ω/100m', ' — Thin single-pair. No paralleling.'],
+    'Speaker Cable':          ['Speaker Cable 2.5mm² — 7.41 Ω/km', ' — 2 conductors. Single pair only.']
+  }
+};
+
+/* ── WIRE NOTES ── */
+var WIRE_NOTES = {
+  1:  { cls:'info', html:'<b>Standard single pair</b> — 1 wire carries +ve, 1 wire carries −ve/return. Resistance = one-wire value per conductor.' },
+  2:  { cls:'warn', html:'<b>Asymmetric: 2× +ve parallel, 1× −ve</b> — +ve resistance halved, −ve unchanged. Effective loop = 1.5× single-wire R. Useful when you have 1 spare wire on the positive side. <b>Note:</b> both +ve wires must be same length and joined at both ends.' },
+  22: { cls:'info', html:'<b>Balanced 2 wires each way</b> — 2× +ve wired in parallel, 2× −ve in parallel. Effective resistance halved compared to single pair. Standard technique for extending PoE or DC runs on Cat6/4-core cable.' },
+  4:  { cls:'info', html:'<b>Maximum parallel — 4 wires each way</b> — All 4 pairs of a Cat cable used: pairs 1+2 as +ve, pairs 3+4 as −ve. Effective resistance drops to ¼ of single-wire value. Only possible with Cat5/6/7 (8 wires). <b>Not suitable for data use on same cable.</b>' }
+};
+
+/* ── TAB SWITCHING ── */
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+  el.classList.add('active');
+  document.querySelectorAll('.cable-panel').forEach(function(p){ p.classList.remove('active'); });
+  document.getElementById('panel-'+tab).classList.add('active');
+  if(activeTab !== tab){
+    selR = null; selName = '';
+    document.getElementById('selBadge').classList.remove('show');
+    document.getElementById('wireSection').classList.remove('show');
+    activeTab = tab;
+  }
+}
+
+/* ── CABLE SELECTION ── */
+function selCable(el, tab) {
+  document.querySelectorAll('#opts-'+tab+' .copt').forEach(function(c){ c.classList.remove('sel'); });
+  el.classList.add('sel');
+
+  var rawR = parseFloat(el.dataset.r);
+  var name = el.querySelector('.copt-name').textContent.trim();
+
+  /* Normalise all resistances to Ω/100m */
+  if(tab === 'copper'){
+    selR = rawR / 10;   /* Ω/km → Ω/100m */
+  } else {
+    selR = rawR;        /* already Ω/100m */
+  }
+  selName = name;
+  activeTab = tab;
+
+  /* Determine max wires by cable type */
+  if(tab === 'cat'){
+    maxWires = 4;  /* 8 wires → max 4 per polarity */
+  } else if(tab === 'copper'){
+    var isFourCore = name.indexOf('4-Core') !== -1;
+    maxWires = isFourCore ? 2 : 1;
+  } else {
+    maxWires = 1;  /* coax / others: single wire only */
+  }
+
+  /* Show/hide wire config options based on maxWires */
+  var wireSec = document.getElementById('wireSection');
+  wireSec.classList.add('show');
+  updateWireOptions();
+
+  /* Info strip */
+  var infoEl = document.getElementById('info-'+tab);
+  var infoKey = name;
+  /* coax fire alarm uses partial key match */
+  if(tab === 'coax' && name.indexOf('Fire Alarm') !== -1) infoKey = 'Fire Alarm Cable 2-core';
+  var infoData = CINFO[tab] ? CINFO[tab][infoKey] : null;
+  if(infoData){
+    document.getElementById('info-'+tab+'-title').textContent = infoData[0];
+    document.getElementById('info-'+tab+'-body').textContent  = infoData[1];
+    infoEl.classList.add('show');
+  } else {
+    infoEl.classList.remove('show');
+  }
+
+  /* Badge */
+  var b = document.getElementById('selBadge');
+  document.getElementById('selBadgeText').textContent = name + '  ·  ' + el.querySelector('.copt-ohm').textContent;
+  b.classList.add('show');
+
+  /* Reset wire selection to 1 */
+  selWires = 1;
+  document.querySelectorAll('.wcfg').forEach(function(w){
+    w.classList.toggle('sel', w.dataset.w === '1');
+  });
+  updateWireNote();
+  updateWireRLabels();
+}
+
+/* ── UPDATE WIRE OPTIONS (show/disable based on maxWires) ── */
+function updateWireOptions(){
+  var configs = [{w:'1',min:1},{w:'2',min:2},{w:'22',min:2},{w:'4',min:4}];
+  configs.forEach(function(cfg){
+    var el = document.querySelector('.wcfg[data-w="'+cfg.w+'"]');
+    if(!el) return;
+    var allowed = maxWires >= cfg.min;
+    el.style.opacity = allowed ? '1' : '0.35';
+    el.style.pointerEvents = allowed ? 'auto' : 'none';
+    el.title = allowed ? '' : 'Not available — cable does not have enough conductors';
+  });
+  /* If current selWires no longer valid, reset to 1 */
+  var cfgMin = {1:1, 2:2, 22:2, 4:4};
+  if(cfgMin[selWires] > maxWires){
+    selWires = 1;
+    document.querySelectorAll('.wcfg').forEach(function(w){
+      w.classList.toggle('sel', w.dataset.w === '1');
+    });
+  }
+  updateWireRLabels();
+  updateWireNote();
+}
+
+/* ── WIRE SELECTION ── */
+function selWire(el){
+  var w = parseInt(el.dataset.w);
+  var cfgMin = {1:1, 2:2, 22:2, 4:4};
+  if(cfgMin[w] > maxWires) return;
+  document.querySelectorAll('.wcfg').forEach(function(c){ c.classList.remove('sel'); });
+  el.classList.add('sel');
+  selWires = w === 22 ? 22 : w;
+  updateWireNote();
+  updateWireRLabels();
+}
+
+/* ── UPDATE RESISTANCE LABELS ON WIRE CARDS ── */
+function updateWireRLabels(){
+  if(!selR) return;
+  var cfgs = {1:{loopMult:2.0},2:{loopMult:1.5},22:{loopMult:1.0},4:{loopMult:0.5}};
+  var ids  = {1:'wr1',2:'wr2',22:'wr22',4:'wr4'};
+  Object.keys(cfgs).forEach(function(k){
+    var eff = selR * cfgs[k].loopMult / 2; /* effective R per single conductor direction */
+    var el = document.getElementById(ids[k]);
+    if(el) el.textContent = 'Eff: ' + eff.toFixed(2) + ' Ω/100m';
+  });
+}
+
+/* ── UPDATE WIRE NOTE ── */
+function updateWireNote(){
+  var note = WIRE_NOTES[selWires] || WIRE_NOTES[1];
+  var el = document.getElementById('wireNote');
+  el.className = 'wire-note ' + note.cls;
+  el.innerHTML = note.html;
+}
+
+/* ── HELPERS ── */
+function gi(id){ return document.getElementById(id); }
+function vs(id){ return gi(id).value; }
+function vf(id){ return parseFloat(gi(id).value); }
+function setE(id,m){ gi(id).textContent=m; }
+function clrE(id){ gi(id).textContent=''; }
+function markErr(id){ gi(id).classList.add('err'); }
+function clrMk(id){ gi(id).classList.remove('err'); }
+
+/* ── VALIDATE ── */
+function validate(){
+  var ok = true;
+  ['supply','len','curr'].forEach(function(k){ clrE('e-'+k); });
+  ['supplyV','cableLen','loadCurrent'].forEach(function(id){ clrMk(id); });
+  if(!selR){ alert('Please select a cable type first.'); ok=false; }
+  if(!vs('supplyV')){ setE('e-supply','Select supply voltage.'); markErr('supplyV'); ok=false; }
+  var len=vf('cableLen');
+  if(!gi('cableLen').value||isNaN(len)||len<=0){ setE('e-len','Enter length > 0 m.'); markErr('cableLen'); ok=false; }
+  var cur=vf('loadCurrent');
+  if(!gi('loadCurrent').value||isNaN(cur)||cur<=0){ setE('e-curr','Enter current > 0 A.'); markErr('loadCurrent'); ok=false; }
+  return ok;
+}
+
+/* ── CALCULATE ── */
+function calculate(){
+  if(!validate()) return;
+
+  var supplyV = parseFloat(vs('supplyV'));
+  var length  = vf('cableLen');       /* one-way metres */
+  var current = vf('loadCurrent');    /* amps */
+
+  /* Wire config → loop resistance multiplier */
+  var cfg = WIRE_CFG[selWires] || WIRE_CFG[1];
+  /* selR = Ω/100m per single wire
+     Effective pos resistance = selR / posW
+     Effective neg resistance = selR / negW
+     Loop R per 100m = selR/posW + selR/negW = selR × loopMult
+     Total loop R = selR × loopMult × length / 100                    */
+  var effR_per100m = selR * cfg.loopMult;   /* total loop Ω per 100m of cable run */
+  var loopR        = effR_per100m * length / 100;   /* total loop resistance Ω */
+  var effSingleR   = selR / ((cfg.posW + cfg.negW) / 2); /* for display */
+
+  var vDrop   = current * loopR;
+  var vAtDev  = supplyV - vDrop;
+  var pct     = (vDrop / supplyV) * 100;
+
+  /* Wire config label */
+  var wireLabel = cfg.label + ' (' + (cfg.posW + cfg.negW) + ' wires total)';
+
+  /* Results */
+  gi('rDrop').textContent = vDrop.toFixed(2);
+  gi('rDev').textContent  = vAtDev.toFixed(2);
+  gi('rPct').textContent  = pct.toFixed(1);
+  gi('dCable').textContent  = selName;
+  gi('dWire').textContent   = cfg.label;
+  gi('dRes').textContent    = effR_per100m.toFixed(2) + ' Ω/100m';
+  gi('dLoopR').textContent  = loopR.toFixed(3) + ' Ω';
+
+  /* Colours */
+  var col = pct<5 ? 'var(--green)' : pct<10 ? 'var(--yellow)' : 'var(--red)';
+  gi('rPctCard').style.setProperty('--mc', col);
+  gi('rDevCard').style.setProperty('--mc', vAtDev>=supplyV*0.9?'var(--acc)':vAtDev>=supplyV*0.85?'var(--yellow)':'var(--red)');
+
+  /* Gauge */
+  var gW = Math.min((Math.min(pct,25)/25)*100,100);
+  var gC = pct<5 ? 'linear-gradient(90deg,#3fb950,#56d364)'
+         : pct<10? 'linear-gradient(90deg,var(--yellow),#f0a830)'
+         :          'linear-gradient(90deg,var(--yellow),var(--red))';
+  gi('gFill').style.width=gW+'%'; gi('gFill').style.background=gC;
+  gi('gPct').textContent=pct.toFixed(1)+'%'; gi('gPct').style.color=col;
+
+  /* Status */
+  var banner=gi('sBanner'),icon=gi('sIcon'),title=gi('sTitle'),sub=gi('sSub');
+  if(pct<5){
+    banner.className='status ok'; icon.textContent='✅';
+    title.textContent='System OK – Voltage within safe range';
+    sub.textContent='Drop of '+pct.toFixed(1)+'% is below 5% using '+cfg.label+'. Device receives '+vAtDev.toFixed(2)+'V — within safe limits.';
+  } else if(pct<=10){
+    banner.className='status warn'; icon.textContent='⚠️';
+    title.textContent='Warning – Consider more parallel wires or thicker cable';
+    sub.textContent='Drop of '+pct.toFixed(1)+'% using '+cfg.label+'. Device receives '+vAtDev.toFixed(2)+'V. Try "2 wires each way" or "4 wires each way" to reduce drop further.';
+  } else {
+    banner.className='status crit'; icon.textContent='🔴';
+    title.textContent='Critical – Device likely to malfunction';
+    sub.textContent='Drop of '+pct.toFixed(1)+'% using '+cfg.label+'. Device receives only '+vAtDev.toFixed(2)+'V. Try maximum parallel wires, thicker cable, or move the power supply closer.';
+  }
+
+  /* Recommendation */
+  var rec=gi('recBox');
+  var safeLen=Math.floor(length*(4.9/pct));
+  /* What would 4-wire config give? */
+  var vDrop4w = current * (selR*0.5*length/100);
+  var pct4w   = (vDrop4w/supplyV)*100;
+
+  if(pct<5){
+    rec.className='rec-box ok';
+    rec.innerHTML='✅ <b>OK to proceed.</b> Current cable and wire configuration are sufficient for this run. No changes needed.';
+  } else if(pct<=10){
+    rec.className='rec-box warn';
+    var suggestions = [];
+    if(selWires===1 && maxWires>=2) suggestions.push('Try <b>"2 wires each way"</b> config — halves resistance, reduces drop to ~'+((pct/2).toFixed(1))+'%');
+    if(selWires!==4 && maxWires>=4) suggestions.push('Try <b>"4 wires each way"</b> — drops to ~'+(pct4w.toFixed(1))+'% — likely within safe range');
+    suggestions.push('Reduce run to under <b>'+safeLen+' m</b>');
+    suggestions.push('Use a higher supply voltage (24V or 48V) — proportional drop reduces 2–4×');
+    rec.innerHTML='⚠️ <b>Options to fix:</b><br/>• ' + suggestions.join('<br/>• ');
+  } else {
+    rec.className='rec-box crit';
+    var critSugg = [];
+    if(maxWires>=4 && selWires!==4) critSugg.push('Use <b>4 wires each way</b> — would reduce drop to ~'+(pct4w.toFixed(1))+'%');
+    critSugg.push('Max safe length for this config is <b>'+safeLen+' m</b>');
+    critSugg.push('Switch to <b>24V or 48V DC</b> supply — reduces proportional drop by 2–4×');
+    critSugg.push('Use a <b>2.5mm² copper</b> cable or Cat7A with 4-wire parallel config');
+    critSugg.push('Install a <b>local PSU</b> near the camera cluster to shorten the power run');
+    rec.innerHTML='🔴 <b>Action required before installation:</b><br/>• ' + critSugg.join('<br/>• ');
+  }
+
+  /* Show */
+  var res=gi('results');
+  res.classList.remove('show');
+  void res.offsetWidth;
+  res.classList.add('show');
+  setTimeout(function(){ res.scrollIntoView({behavior:'smooth',block:'start'}); },80);
+}
+
+/* ── RESET ── */
+function resetAll(){
+  gi('supplyV').value=''; gi('cableLen').value=''; gi('loadCurrent').value='';
+  ['supplyV','cableLen','loadCurrent'].forEach(function(id){ clrMk(id); });
+  ['e-supply','e-len','e-curr'].forEach(function(id){ clrE(id); });
+  document.querySelectorAll('.copt').forEach(function(c){ c.classList.remove('sel'); });
+  document.querySelectorAll('.cable-info').forEach(function(i){ i.classList.remove('show'); });
+  gi('selBadge').classList.remove('show');
+  gi('wireSection').classList.remove('show');
+  document.querySelectorAll('.wcfg').forEach(function(w){ w.classList.toggle('sel', w.dataset.w==='1'); });
+  selR=null; selName=''; selWires=1; maxWires=1;
+  gi('results').classList.remove('show');
+}
+
+/* Enter key */
+document.querySelectorAll('input[type=number]').forEach(function(el){
+  el.addEventListener('keydown',function(e){ if(e.key==='Enter') calculate(); });
+});
+</script>
+
+</body>
+</html>
